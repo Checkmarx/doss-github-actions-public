@@ -20,9 +20,13 @@ application source code here — the deliverables are `.yml` workflow definition
   Zizmor (`step-security/zizmor-action`), `persona: pedantic`, online audits disabled (no token available yet
   to read actions from other internal repos — see the `TODO` in the file).
 - **trufflehog-secret-scan.yml** — runs on `pull_request` (main/master); scans PR commits for secrets using
-  a pinned TruffleHog image (referenced by digest, tagged with version in a comment), posts/updates a single
-  PR comment (marker-based upsert) summarizing findings, and fails the job only when a **verified** (live)
-  secret is found. Unverified findings are warnings only and do not block merge.
+  a pinned TruffleHog image (referenced by digest, tagged with version in a comment): a `git` per-commit scan
+  plus a `filesystem` scan of every blob introduced by the PR's commits (ancestry-based via `git rev-list`,
+  merge commits via `diff-tree -c`, so merge-only / back-dated content can't evade it). All scratch files live in
+  a private `mktemp -d` under `$RUNNER_TEMP` (never in the untrusted checkout) and are removed at the end; raw
+  results are never printed. Posts/updates a single PR comment (marker-based upsert, **only** comments authored
+  by `github-actions[bot]`; comment step is `continue-on-error`). A separate gate step fails the job when a
+  **verified** secret is found or the scan/parse did not succeed (fail closed). Unverified findings are warnings only.
 
 ## Conventions to follow when adding or editing workflows
 
